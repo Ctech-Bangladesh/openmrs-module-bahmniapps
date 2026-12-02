@@ -190,3 +190,26 @@
         }
     }
 }
+// UHC: e-appointment link and hospital name in the registration header
+.reg-header-wrapper .reg-header {
+    .uhc-hospital-name {
+        color: #fff;
+        align-self: center;
+        margin: 0 15px;
+        white-space: nowrap;
+    }
+    .uhc-eappointment-link {
+        align-self: center;
+        margin-right: 10px;
+        .uhc-eappointment-logo {
+            width: 80px;
+            padding: 5px;
+            border-radius: 3px;
+            background: linear-gradient(to bottom, #A1D030, #88af28);
+            vertical-align: middle;
+            &:hover {
+                background: linear-gradient(to bottom, #88af28, #A1D030);
+            }
+        }
+    }
+}

@@ -6,7 +6,11 @@
                     <span class="nav-link" ng-bind-html="::extension | titleTranslate"></span></a>
             </li>
         </ul>
+        <div class="uhc-hospital-name" ng-if="hospitalName"><b>{{::hospitalName}}</b></div>
         <div class="reg-header-right">
+            <a ng-if="eAppointmentEnable" class="uhc-eappointment-link" ng-href="{{::eAppointmentUrl}}" target="_blank">
+                <img class="uhc-eappointment-logo" ng-src="../images/eappointmentLogo.png" alt="e-Appointment">
+            </a>
             <div ui-view="headerExtension" class="print-action-items"></div>
 
             <button class="btn-user-info">
