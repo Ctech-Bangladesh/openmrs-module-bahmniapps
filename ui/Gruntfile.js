@@ -528,13 +528,48 @@ module.exports = function (grunt) {
         }
     });
 
+    // UHC: compiles the SCSS with Dart Sass instead of Compass (Ruby), for machines without Compass.
+    // Used by "bundle" only when the environment variable USE_DART_SASS is set; otherwise upstream's compass:dist runs.
+    // The "sass" package is taken from this project's node_modules or from ../micro-frontends/node_modules.
+    grunt.registerTask('dartsass', 'Compile SCSS with Dart Sass', function () {
+        var path = require('path');
+        var sass;
+        try {
+            sass = require('sass');
+        } catch (e) {
+            sass = require(path.resolve(__dirname, '../micro-frontends/node_modules/sass'));
+        }
+        var stylesDir = path.resolve(__dirname, 'app/styles');
+        var imagesDir = path.resolve(__dirname, 'app/images');
+        grunt.file.expand({cwd: stylesDir}, ['**/*.scss', '!**/_*.scss']).forEach(function (file) {
+            var source = path.join(stylesDir, file);
+            var target = source.replace(/\.scss$/, '.css');
+            var imagesPath = path.relative(path.dirname(target), imagesDir).split(path.sep).join('/');
+            var result = sass.compile(source, {
+                loadPaths: [stylesDir, path.resolve(__dirname, 'app/components'), path.resolve(__dirname, 'scripts/dart-sass-compass-shim')],
+                style: 'expanded',
+                quietDeps: true,
+                logger: sass.Logger.silent,
+                functions: {
+                    // Compass helper (relativeAssets: true): url of a file in app/images relative to the generated css
+                    'image-url($path)': function (args) {
+                        var imagePath = args[0].assertString('path').text;
+                        return new sass.SassString('url("' + imagesPath + '/' + imagePath + '")', {quotes: false});
+                    }
+                }
+            });
+            grunt.file.write(target, result.css);
+            grunt.log.ok('dartsass: ' + file + ' -> ' + path.relative(__dirname, target));
+        });
+    });
+
     grunt.registerTask('test', ['karma:unit', 'coverage']);
 
     grunt.registerTask('bundle', [
         'eslint',
         'copy:nodeModules',
         'clean:dist',
-        'compass:dist',
+        process.env.USE_DART_SASS ? 'dartsass' : 'compass:dist',
         'useminPrepare',
         'ngAnnotate',
         'concat',
