@@ -29,7 +29,7 @@
             </button>
         </span>
     </span>
-    <button type="submit" class="right submit-btn" ng-click="setSubmitSource('save')"
+    <button type="submit" class="right submit-btn" ng-if="!patientsRegisteredElsewhere" ng-click="setSubmitSource('save')"
             accesskey="{{ ::'REGISTRATION_SAVE_ACCESS_KEY' | translate}}" ng-bind-html="::'REGISTRATION_LABEL_SAVE' | translate"></button>
     <span class="right" style="margin-right:10px" ng-click="notifyOnWhatsAapp()" ng-show="enableWhatsAppButton"><img src="../images/whatsapp.png" height="35" size="35">
     </span>

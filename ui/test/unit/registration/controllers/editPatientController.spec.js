@@ -178,4 +178,14 @@ describe('EditPatientController', function () {
 
         expect(scopeMock.disablePhotoCapture).toBeTruthy();
     });
+
+    it("should go to the follow-up action without saving when patients are registered elsewhere", function () {
+        var saved = false, followedWith;
+        scopeMock.patientsRegisteredElsewhere = true;
+        patientServiceMock.update = function () { saved = true; return {then: function () {}}; };
+        scopeMock.actions = {submitSource: 'enterVisitDetails', followUpAction: function (profile) { followedWith = profile; }};
+        scopeMock.update();
+        expect(saved).toBe(false);
+        expect(followedWith).toBeDefined();
+    });
 });
