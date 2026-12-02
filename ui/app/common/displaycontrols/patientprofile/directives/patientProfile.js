@@ -79,6 +79,7 @@
                         $scope.showBirthDate = $scope.config.showDOB !== false;
                         $scope.showBirthDate = $scope.showBirthDate && !!$scope.patient.birthdate;
                     };
+                    $scope.designationAndMinistryShow = appService.getAppDescriptor().getConfigValue("designationAndMinistryShow");
                     var initPromise = $q.all([assignPatientDetails(), assignRelationshipDetails()]);
                     initPromise.then(onDirectiveReady);
                     initPromise.then(setHasBeenAdmittedOnVisitUuidChange);

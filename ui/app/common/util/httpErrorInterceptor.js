@@ -35,6 +35,10 @@ angular.module('httpErrorInterceptor', [])
             }
 
             function error (response) {
+                // UHC: requests made with {silentError: true} (optional hospital-module calls) never raise the error banner
+                if (response.config && response.config.silentError) {
+                    return $q.reject(response);
+                }
                 var data = response.data;
                 var unexpectedError = "There was an unexpected issue on the server. Please try again";
                 if (response.status === 500) {

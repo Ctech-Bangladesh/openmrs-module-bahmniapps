@@ -1,8 +1,8 @@
 'use strict';
 
 angular.module('bahmni.registration')
-    .controller('CreatePatientController', ['$scope', '$rootScope', '$state', 'patientService', 'patient', 'spinner', 'appService', 'messagingService', 'ngDialog', '$q', '$translate',
-        function ($scope, $rootScope, $state, patientService, patient, spinner, appService, messagingService, ngDialog, $q, $translate) {
+    .controller('CreatePatientController', ['$scope', '$rootScope', '$state', 'patientService', 'patient', 'spinner', 'appService', 'messagingService', 'ngDialog', '$q', '$translate', '$window', '$http',
+        function ($scope, $rootScope, $state, patientService, patient, spinner, appService, messagingService, ngDialog, $q, $translate, $window, $http) {
             var dateUtil = Bahmni.Common.Util.DateUtil;
             $scope.actions = {};
             var errorMessage;
@@ -14,6 +14,25 @@ angular.module('bahmni.registration')
             $scope.today = Bahmni.Common.Util.DateTimeFormatter.getDateWithoutTime(dateUtil.now());
             $scope.moduleName = appService.getAppDescriptor().getConfigValue('registrationModuleName');
             var patientId;
+            // UHC: per-user registration counter. Needs the hospital-only "bahmnicustomutil" OpenMRS module,
+            // so it runs only when the "showRegistrationCount" config is truthy and fails silently.
+            $scope.showRegistrationCount = !!appService.getAppDescriptor().getConfigValue("showRegistrationCount");
+            var countRegistration = function (userUuid) {
+                if (!$scope.showRegistrationCount || !userUuid) {
+                    return;
+                }
+                $http({
+                    method: 'GET',
+                    url: "/openmrs/module/bahmnicustomutil/countRegistrationByUser/" + userUuid + ".form",
+                    silentError: true
+                }).then(function (response) {
+                    var result = response.data || {};
+                    $scope.userName = result.userName;
+                    $scope.totalReg = result.totalRegData ? result.totalRegData[0] : undefined;
+                }).catch(function () {
+                    $scope.showRegistrationCount = false;
+                });
+            };
             var getPersonAttributeTypes = function () {
                 return $rootScope.patientConfiguration.attributeTypes;
             };
@@ -22,6 +41,7 @@ angular.module('bahmni.registration')
                 return translatedName;
             };
             var prepopulateDefaultsInFields = function () {
+                countRegistration($rootScope.currentUser && $rootScope.currentUser.uuid);
                 var personAttributeTypes = getPersonAttributeTypes();
                 var patientInformation = appService.getAppDescriptor().getConfigValue("patientInformation");
                 if (!patientInformation || !patientInformation.defaults) {
@@ -168,7 +188,7 @@ angular.module('bahmni.registration')
                         var data = _.map(response.data, function (data) {
                             return {
                                 sizeOfTheJump: data.sizeOfJump,
-                                identifierName: _.find($rootScope.patientConfiguration.identifierTypes, {uuid: data.identifierType}).name
+                                identifierName: _.find($rootScope.patientConfiguration.identifierTypes, { uuid: data.identifierType }).name
                             };
                         });
                         getConfirmationViaNgDialog({

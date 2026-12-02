@@ -1,24 +1,24 @@
 'use strict';
 
 angular.module('bahmni.clinical')
-    .controller('ConceptSetPageController', ['$scope', '$rootScope', '$stateParams', 'conceptSetService',
-        'clinicalAppConfigService', 'messagingService', 'configurations', '$state', 'spinner',
+    .controller('ConceptSetPageController', ['$scope', '$rootScope', '$stateParams', 'conceptSetService', 'appService',
+        'clinicalAppConfigService', 'messagingService', 'configurations', '$state', 'spinner', '$window',
         'contextChangeHandler', '$q', '$translate', 'formService',
-        function ($scope, $rootScope, $stateParams, conceptSetService,
-                  clinicalAppConfigService, messagingService, configurations, $state, spinner,
-                  contextChangeHandler, $q, $translate, formService) {
+        function ($scope, $rootScope, $stateParams, conceptSetService, appService,
+            clinicalAppConfigService, messagingService, configurations, $state, spinner, $window,
+            contextChangeHandler, $q, $translate, formService) {
             $scope.consultation.selectedObsTemplate = $scope.consultation.selectedObsTemplate || [];
             $scope.allTemplates = $scope.allTemplates || [];
             $scope.scrollingEnabled = false;
             var extensions = clinicalAppConfigService.getAllConceptSetExtensions($stateParams.conceptSetGroupName);
             var configs = clinicalAppConfigService.getAllConceptsConfig();
             var visitType = configurations.encounterConfig().getVisitTypeByUuid($scope.consultation.visitTypeUuid);
-            $scope.context = {visitType: visitType, patient: $scope.patient};
+            $scope.context = { visitType: visitType, patient: $scope.patient };
             var numberOfLevels = 2;
             var fields = ['uuid', 'name:(name,display)', 'names:(uuid,conceptNameType,name)'];
             var customRepresentation = Bahmni.ConceptSet.CustomRepresentationBuilder.build(fields, 'setMembers', numberOfLevels);
             var allConceptSections = [];
-
+            $scope.customDeathCertificate = appService.getAppDescriptor().getConfigValue("customDeathCertificate");
             var init = function () {
                 if (!($scope.allTemplates !== undefined && $scope.allTemplates.length > 0)) {
                     spinner.forPromise(conceptSetService.getConcept({
@@ -123,6 +123,9 @@ angular.module('bahmni.clinical')
 
             $scope.filterTemplates = function () {
                 $scope.uniqueTemplates = _.uniqBy($scope.allTemplates, 'label');
+                $scope.uniqueTemplates = _.filter($scope.uniqueTemplates, function (template) {
+                    return !_.includes(template.label, "Room To Assign");
+                });
                 if ($scope.consultation.searchParameter) {
                     $scope.uniqueTemplates = _.filter($scope.uniqueTemplates, function (template) {
                         return _.includes(template.label.toLowerCase(), $scope.consultation.searchParameter.toLowerCase());
@@ -140,7 +143,7 @@ angular.module('bahmni.clinical')
                         });
 
                         _.map(data.results[0].mappings, function (template) {
-                            var matchedTemplate = _.find(allConceptSections, {uuid: template.uuid});
+                            var matchedTemplate = _.find(allConceptSections, { uuid: template.uuid });
                             if (matchedTemplate) {
                                 matchedTemplate.alwaysShow = true;
                             }
@@ -192,7 +195,9 @@ angular.module('bahmni.clinical')
             $scope.stopAutoClose = function ($event) {
                 $event.stopPropagation();
             };
-
+            $scope.redirectDeathCertificate = function ($event) {
+                $window.location.href = "https://" + $window.location.hostname + ":6060/deathCertificate/" + $scope.patient.uuid;
+            };
             $scope.addTemplate = function (template) {
                 $scope.scrollingEnabled = true;
                 $scope.showTemplatesList = false;
@@ -214,7 +219,7 @@ angular.module('bahmni.clinical')
                     }
                 }
                 $scope.consultation.searchParameter = "";
-                messagingService.showMessage("info", $translate.instant("CLINICAL_TEMPLATE_ADDED_SUCCESS_KEY", {label: template.label}));
+                messagingService.showMessage("info", $translate.instant("CLINICAL_TEMPLATE_ADDED_SUCCESS_KEY", { label: template.label }));
             };
 
             $scope.getNormalized = function (conceptName) {

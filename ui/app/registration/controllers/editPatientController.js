@@ -12,6 +12,10 @@ angular.module('bahmni.registration')
             $scope.addressHierarchyConfigs = appService.getAppDescriptor().getConfigValue("addressHierarchy");
             $scope.disablePhotoCapture = appService.getAppDescriptor().getConfigValue("disablePhotoCapture");
             $scope.today = dateUtil.getDateWithoutTime(dateUtil.now());
+            // Where patients are registered and edited in another system (HSMS), this screen must not save
+            // the patient: the server refuses it. The visit actions then go ahead with the patient as loaded.
+            $scope.patientsRegisteredElsewhere = !!appService.getAppDescriptor().getConfigValue("patientsRegisteredElsewhere");
+            var loadedPatientProfile;
 
             var setReadOnlyFields = function () {
                 $scope.readOnlyFields = {};
@@ -24,6 +28,7 @@ angular.module('bahmni.registration')
             };
 
             var successCallBack = function (openmrsPatient) {
+                loadedPatientProfile = openmrsPatient;
                 $scope.openMRSPatient = openmrsPatient["patient"];
                 $scope.patient = openmrsPatientMapper.map(openmrsPatient);
                 setReadOnlyFields();
@@ -71,6 +76,12 @@ angular.module('bahmni.registration')
             })();
 
             $scope.update = function () {
+                if ($scope.patientsRegisteredElsewhere) {
+                    if ($scope.actions.submitSource !== 'save' && loadedPatientProfile) {
+                        $scope.actions.followUpAction(loadedPatientProfile);
+                    }
+                    return $q.when({});
+                }
                 addNewRelationships();
                 var errorMessages = Bahmni.Common.Util.ValidationUtil.validate($scope.patient, $scope.patientConfiguration.attributeTypes);
                 if (errorMessages.length > 0) {

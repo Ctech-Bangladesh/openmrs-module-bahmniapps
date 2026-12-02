@@ -1,0 +1,3 @@
+// Stand-in for the Compass library when the styles are compiled with Dart Sass
+// (grunt dartsass). Only what the Bahmni stylesheets actually use is defined;
+// an undefined mixin fails the build, so nothing is silently dropped.
