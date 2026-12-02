@@ -1,12 +1,12 @@
 'use strict';
 
 angular.module('bahmni.clinical').controller('ConsultationController',
-    ['$scope', '$rootScope', '$state', '$location', '$translate', 'clinicalAppConfigService', 'diagnosisService', 'urlHelper', 'contextChangeHandler',
+    ['$scope', '$rootScope', '$state', '$http', '$location', '$translate', 'clinicalAppConfigService', 'diagnosisService', 'urlHelper', 'contextChangeHandler',
         'spinner', 'encounterService', 'messagingService', 'sessionService', 'retrospectiveEntryService', 'patientContext', '$q',
         'patientVisitHistoryService', '$stateParams', '$window', 'visitHistory', 'clinicalDashboardConfig', 'appService',
         'ngDialog', '$filter', 'configurations', 'visitConfig', 'conditionsService', 'configurationService', 'auditLogService', 'confirmBox',
         'virtualConsultService', 'adhocTeleconsultationService',
-        function ($scope, $rootScope, $state, $location, $translate, clinicalAppConfigService, diagnosisService, urlHelper, contextChangeHandler,
+        function ($scope, $rootScope, $state, $http, $location, $translate, clinicalAppConfigService, diagnosisService, urlHelper, contextChangeHandler,
                   spinner, encounterService, messagingService, sessionService, retrospectiveEntryService, patientContext, $q,
                   patientVisitHistoryService, $stateParams, $window, visitHistory, clinicalDashboardConfig, appService,
                   ngDialog, $filter, configurations, visitConfig, conditionsService, configurationService, auditLogService, confirmBox,
@@ -32,6 +32,12 @@ angular.module('bahmni.clinical').controller('ConsultationController',
 
             $scope.openConsultationInNewTab = function () {
                 $window.open('#' + $scope.consultationBoardLink, '_blank');
+            };
+            // UHC: "Template" button opens the hospital's external single-page prescription app (port 6061).
+            // Shown only when the "singlePagePrescription" config is truthy.
+            $scope.singlePagePrescriptionHide = !appService.getAppDescriptor().getConfigValue("singlePagePrescription");
+            $scope.singlePagePrescription = function () {
+                $window.location.href = "https://" + $window.location.hostname + ":6061/prescription/" + $scope.patient.uuid;
             };
 
             $scope.toggleMobileMenu = function () {
@@ -127,6 +133,46 @@ angular.module('bahmni.clinical').controller('ConsultationController',
                 $rootScope.collapseControlPanel();
                 return buttonClickAction($scope.availableBoards[boardIndex]);
             };
+            // UHC: queue calls need the hospital-only "queuemanagement" OpenMRS module.
+            // They run only when the "queueManagement" config has willUse === true, and any
+            // failure is swallowed so that navigation is never blocked when the module is absent.
+            var isQueueManagementEnabled = function () {
+                var queueMng = appService.getAppDescriptor().getConfigValue("queueManagement");
+                return !!(queueMng && queueMng.willUse === true);
+            };
+            var updateQueueStatus = function (identifier, roomId) {
+                return $http({
+                    method: 'PUT',
+                    url: '/openmrs/module/queuemanagement/updateQueue.form',
+                    params: {identifier: identifier, roomId: roomId},
+                    headers: {'Content-Type': 'application/json'}
+                });
+            };
+            var markQueueConsulted = function () {
+                var identifier = $scope.patient && $scope.patient.identifier;
+                if (!isQueueManagementEnabled() || !identifier) {
+                    return;
+                }
+                var today = new Date().toISOString().split("T")[0];
+                $http({
+                    method: "GET",
+                    url: "/openmrs/module/queuemanagement/getToken.form",
+                    params: {identifier: identifier, dateCreated: today}
+                }).then(function (response) {
+                    var room = response && response.data && response.data.roomId;
+                    if (room !== undefined && room !== null) {
+                        return updateQueueStatus(identifier, room);
+                    }
+                }).catch(function () {
+                    // module absent or call failed: ignore
+                });
+            };
+            $scope.completeConsultation = function (visitUuid) {
+                markQueueConsulted();
+                if (contextChangeHandler.execute()["allow"]) {
+                    $location.path($stateParams.configName + "/patient/" + patientContext.patient.uuid + "/dashboard/visit/" + visitUuid + "/?encounterUuid=active");
+                }
+            };
 
             $scope.gotoPatientDashboard = function () {
                 if (!isFormValid()) {
@@ -181,7 +227,11 @@ angular.module('bahmni.clinical').controller('ConsultationController',
 
             var initialize = function () {
                 var appExtensions = clinicalAppConfigService.getAllConsultationBoards();
-                $scope.adtNavigationConfig = {forwardUrl: Bahmni.Clinical.Constants.adtForwardUrl, title: $translate.instant("CLINICAL_GO_TO_DASHBOARD_LABEL"), privilege: Bahmni.Clinical.Constants.adtPrivilege };
+                $scope.adtNavigationConfig = {
+                    forwardUrl: Bahmni.Clinical.Constants.adtForwardUrl,
+                    title: $translate.instant("CLINICAL_GO_TO_DASHBOARD_LABEL"),
+                    privilege: Bahmni.Clinical.Constants.adtPrivilege
+                };
                 $scope.availableBoards = $scope.availableBoards.concat(appExtensions);
                 $scope.showSaveConfirmDialogConfig = appService.getAppDescriptor().getConfigValue('showSaveConfirmDialog');
                 var adtNavigationConfig = appService.getAppDescriptor().getConfigValue('adtNavigationConfig');
@@ -212,7 +262,10 @@ angular.module('bahmni.clinical').controller('ConsultationController',
             });
 
             $scope.adtNavigationURL = function (visitUuid) {
-                return appService.getAppDescriptor().formatUrl($scope.adtNavigationConfig.forwardUrl, {'patientUuid': $scope.patient.uuid, 'visitUuid': visitUuid});
+                return appService.getAppDescriptor().formatUrl($scope.adtNavigationConfig.forwardUrl, {
+                    'patientUuid': $scope.patient.uuid,
+                    'visitUuid': visitUuid
+                });
             };
 
             var cleanUpListenerErrorsOnForm = $scope.$on("event:errorsOnForm", function () {
@@ -490,8 +543,8 @@ angular.module('bahmni.clinical').controller('ConsultationController',
                     var errorMessage = contxChange["errorMessage"] ? contxChange["errorMessage"] : "{{'CLINICAL_FORM_ERRORS_MESSAGE_KEY' | translate }}";
                     messagingService.showMessage('error', errorMessage);
                 } else if (discontinuedDrugOrderValidationMessage) {
-                    var errorMessage = discontinuedDrugOrderValidationMessage;
-                    messagingService.showMessage('error', errorMessage);
+                    messagingService.showMessage('error',
+                        discontinuedDrugOrderValidationMessage);
                 }
                 return shouldAllow && !discontinuedDrugOrderValidationMessage && isObservationFormValid();
             };

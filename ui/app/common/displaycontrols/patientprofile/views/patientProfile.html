@@ -27,6 +27,16 @@
                         </div>
                      </td>
                 </tr>
+                <tr ng-if="::designationAndMinistryShow && patient.designation.value" >
+                    <td class="name">{{ patient.designation.label }}</td>
+                    <td class="value">{{::patient.designation.value}}
+                    </td>
+                </tr>
+                <tr ng-if="::designationAndMinistryShow && patient.bdMinistry.value.display" >
+                    <td class="name">{{ patient.bdMinistry.label }}</td>
+                    <td class="value">{{::patient.bdMinistry.value.display}}
+                    </td>
+                </tr>
                 <tr ng-if="::showBirthDate" >
                     <td class="name">{{ 'DOB_LABEL' | translate }}</td>
                     <td class="value">{{::patient.birthdate | bahmniDate}}
