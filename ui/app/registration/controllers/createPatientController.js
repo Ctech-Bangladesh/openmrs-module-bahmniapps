@@ -23,7 +23,8 @@ angular.module('bahmni.registration')
                 }
                 $http({
                     method: 'GET',
-                    url: "/openmrs/module/bahmnicustomutil/countRegistrationByUser/" + userUuid + ".form"
+                    url: "/openmrs/module/bahmnicustomutil/countRegistrationByUser/" + userUuid + ".form",
+                    silentError: true
                 }).then(function (response) {
                     var result = response.data || {};
                     $scope.userName = result.userName;

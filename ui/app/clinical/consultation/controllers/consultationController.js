@@ -145,7 +145,8 @@ angular.module('bahmni.clinical').controller('ConsultationController',
                     method: 'PUT',
                     url: '/openmrs/module/queuemanagement/updateQueue.form',
                     params: {identifier: identifier, roomId: roomId},
-                    headers: {'Content-Type': 'application/json'}
+                    headers: {'Content-Type': 'application/json'},
+                    silentError: true
                 });
             };
             var markQueueConsulted = function () {
@@ -157,7 +158,8 @@ angular.module('bahmni.clinical').controller('ConsultationController',
                 $http({
                     method: "GET",
                     url: "/openmrs/module/queuemanagement/getToken.form",
-                    params: {identifier: identifier, dateCreated: today}
+                    params: {identifier: identifier, dateCreated: today},
+                    silentError: true
                 }).then(function (response) {
                     var room = response && response.data && response.data.roomId;
                     if (room !== undefined && room !== null) {
