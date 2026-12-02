@@ -139,7 +139,7 @@ describe('VisitController', function () {
         sessionService = jasmine.createSpyObj('sessionService', ['getLoginLocationUuid']);
         encounterService = jasmine.createSpyObj('encounterService', ['create', 'find']);
         window = jasmine.createSpyObj('window', ['confirm']);
-        bahmniCookieStore = jasmine.createSpyObj('$bahmniCookieStore', ['put']);
+        bahmniCookieStore = jasmine.createSpyObj('$bahmniCookieStore', ['put', 'get']);
         getEncounterPromise = specUtil.createServicePromise('find');
         getPatientPromise = specUtil.createServicePromise('get');
         encounterService.find.and.returnValue(getEncounterPromise);
